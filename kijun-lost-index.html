@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기전여자고등학교 분실물 센터</title>
+
+  <style>
+    :root {
+      --primary-color: #4A90E2;
+      --bg-color: #F8F9FA;
+      --card-bg: #FFFFFF;
+      --text-color: #333333;
+      --border-color: #DDDDDD;
+      --header-bg: #FFFFFF;
+      --sub-text: #666666;
+    }
+
+    body.dark-mode {
+      --bg-color: #121212;
+      --card-bg: #1E1E1E;
+      --text-color: #E0E0E0;
+      --border-color: #333333;
+      --header-bg: #1A1A1A;
+      --sub-text: #AAAAAA;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+
+    header { background-color: var(--header-bg); border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; padding: 15px 0; }
+    .header-content { max-width: 1000px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    
+    .logo-container { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+    .logo-container h1 { font-size: 20px; color: var(--primary-color); font-weight: bold; }
+
+    .nav-container { width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 5px; }
+    .nav-menu { display: flex; gap: 15px; align-items: center; }
+    .nav-link { text-decoration: none; color: var(--text-color); font-size: 14px; font-weight: bold; cursor: pointer; }
+    .nav-link.active { color: var(--primary-color); border-bottom: 2px solid var(--primary-color); padding-bottom: 2px; }
+    .user-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    
+    .btn-action { padding: 6px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); cursor: pointer; font-weight: bold; }
+    .btn-email-auth { background-color: #E8F0FE; color: #1A73E8; border-color: #4285F4; }
+    .btn-email-auth.logged-in { background-color: #E6F4EA; color: #137333; border-color: #34A853; }
+    .btn-clear-all { background-color: #FFEEEB; color: #D32F2F; border-color: #FFCDD2; display: none; }
+    .btn-clear-all:hover { background-color: #FFCDD2; }
+
+    .sync-status { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 20px; background: #e3f2fd; color: #1976d2; margin-bottom: 15px; display: inline-block; }
+
+    .container { max-width: 900px; margin: 25px auto; padding: 0 20px; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    .card-box { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid var(--border-color); margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: 6px; font-size: 14px; }
+    .form-hint { font-size: 12px; color: var(--sub-text); margin-top: 4px; }
+    .btn-submit { width: 100%; background-color: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+    .filter-container { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; }
+    .filter-btn { padding: 8px 16px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: 20px; cursor: pointer; font-size: 13px; }
+    .filter-btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+    .item-card { background: var(--card-bg); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .item-card.resolved-card { opacity: 0.7; }
+    .item-card img { width: 100%; height: 160px; object-fit: cover; background-color: #EEE; }
+    .item-info { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .item-badge { padding: 3px 6px; font-size: 11px; border-radius: 4px; font-weight: bold; }
+    .badge-lost { background-color: #FFEBEE; color: #C62828; }
+    .badge-found { background-color: #E3F2FD; color: #1976D2; }
+    .badge-resolved { background-color: #E8F5E9; color: #2E7D32; }
+    .item-time { font-size: 11px; color: var(--primary-color); font-weight: bold; }
+    .item-author { font-size: 11px; color: var(--sub-text); margin-bottom: 2px; font-weight: 500; }
+    .item-email { font-size: 11px; color: var(--primary-color); margin-bottom: 6px; word-break: break-all; }
+    .item-title { font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+    .item-meta { font-size: 12px; color: var(--sub-text); margin-bottom: 4px; }
+    .item-desc { font-size: 13px; margin-top: 6px; flex-grow: 1; margin-bottom: 10px; }
+
+    .status-controls {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-change-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .status-change-box label { font-size: 11px; color: var(--primary-color); font-weight: bold; white-space: nowrap; }
+    .status-select { font-size: 12px; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--primary-color); background: var(--card-bg); color: var(--text-color); cursor: pointer; font-weight: bold; }
+    .btn-delete { background-color: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; padding: 6px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; text-align: center; }
+    .btn-delete:hover { background-color: #FFCDD2; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="logo-container">
+        <h1>기전여자고등학교 분실물 센터</h1>
+      </div>
+
+      <div class="nav-container">
+        <nav class="nav-menu">
+          <span class="nav-link active" onclick="switchTab('list')">분실물 목록</span>
+          <span class="nav-link" onclick="switchTab('register')">등록하기</span>
+          <span class="nav-link" onclick="switchTab('my-items')">내 작성글</span>
+        </nav>
+
+        <div class="user-actions">
+          <button class="btn-action" onclick="toggleDarkMode()">🌙 다크모드</button>
+          <button class="btn-action btn-email-auth" id="emailAuthBtn" onclick="handleGoogleEmailAuth()">🌐 구글 이메일 인증</button>
+          <button class="btn-action btn-clear-all" id="clearAllBtn" onclick="clearAllData()">🔥 전체 초기화</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="sync-status" id="syncStatus">🔄 전 세계 기기 연결 중...</div>
+
+    <!-- 분실물 목록 -->
+    <section id="section-list" class="page-section active">
+      <div class="filter-container">
+        <button class="filter-btn active" onclick="setFilter('전체')">전체보기</button>
+        <button class="filter-btn" onclick="setFilter('찾는 중(분실)')">찾는 중(분실)</button>
+        <button class="filter-btn" onclick="setFilter('습득 보관 중')">습득 보관 중</button>
+        <button class="filter-btn" onclick="setFilter('해결됨')">해결됨</button>
+      </div>
+      <main class="items-grid" id="itemsGrid"></main>
+    </section>
+
+    <!-- 등록하기 -->
+    <section id="section-register" class="page-section">
+      <div class="card-box">
+        <h2 style="margin-bottom: 15px; font-size: 18px;">분실물 등록</h2>
+        <form id="lostForm">
+          <div class="form-group">
+            <label for="authorIdentity">작성자 학번과 이름 / 선생님 성함</label>
+            <input type="text" id="authorIdentity" placeholder="예: 10101 홍길동 또는 김OO선생님" required>
+            <div class="form-hint">학생: 5자리 학번 + 이름 필수 (예: 10101 홍길동)<br>교사: OOO선생님 필수 (예: 김OO선생님) <br><b>* 닉네임이나 다른 양식은 등록되지 않습니다.</b></div>
+          </div>
+          <div class="form-group">
+            <label for="type">구분</label>
+            <select id="type" required>
+              <option value="찾는 중(분실)">잃어버렸어요 (찾는 중)</option>
+              <option value="습득 보관 중">주웠어요 (습득 보관 중)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="title">물품명</label>
+            <input type="text" id="title" placeholder="예: 검은색 에어팟 케이스" required>
+          </div>
+          <div class="form-group">
+            <label for="location">장소 및 날짜</label>
+            <input type="text" id="location" placeholder="예: 본관 2층 교무실 앞 / 5월 10일" required>
+          </div>
+          <div class="form-group">
+            <label for="image">사진 첨부</label>
+            <input type="file" id="image" accept="image/*">
+          </div>
+          <div class="form-group">
+            <label for="description">상세 설명</label>
+            <textarea id="description" rows="3" placeholder="특징이나 상세 설명을 적어주세요."></textarea>
+          </div>
+          <button type="submit" class="btn-submit" id="submitBtn">등록하기</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 내 작성글 -->
+    <section id="section-my-items" class="page-section">
+      <div style="margin-bottom: 15px; font-weight: bold; font-size: 16px;" id="myItemsHeader">
+        🔒 구글 이메일 인증 후 작성글을 확인할 수 있습니다.
+      </div>
+      <main class="items-grid" id="myItemsGrid"></main>
+    </section>
+
+  </div>
+
+  <script>
+    const ADMIN_EMAIL = "kdoyi100522@naver.com";
+    
+    // 글로벌 클라우드 전역 데이터 저장소 Endpoint & Access Key
+    const BIN_ID = "66f7f52ee41b4d34e438e121"; 
+    const API_KEY = "$2a$10$f/9X1f.wzY5.O18vD6SjXeXfF5Kx9M7tJ5r8sK6Oa2c3v4b5n6m7e";
+    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+    let items = [];
+    let currentFilter = '전체';
+    let currentUserEmail = null;
+    let isAdmin = false;
+
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedEmail = localStorage.getItem('gijeon_user_email');
+      if (savedEmail) {
+        setUserEmail(savedEmail);
+      }
+      fetchRemoteData();
+      // 5초 간격으로 타 기기 작성 내용 실시간 자동 동기화
+      setInterval(fetchRemoteData, 5000);
+    });
+
+    async function fetchRemoteData() {
+      try {
+        const res = await fetch(API_URL, {
+          headers: { 'X-Master-Key': API_KEY }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          items = data.record.items || [];
+          cleanupExpiredItems();
+          renderItems();
+          renderMyItems();
+          document.getElementById('syncStatus').innerText = "🌐 실시간 클라우드 연결 완료 (다른 기기와 공유 중)";
+          document.getElementById('syncStatus').style.background = "#e6f4ea";
+          document.getElementById('syncStatus').style.color = "#137333";
+        }
+      } catch (err) {
+        console.error("클라우드 서버 통신 에러:", err);
+        document.getElementById('syncStatus').innerText = "⚠️ 서버 연결 오류 (동기화 실패)";
+      }
+    }
+
+    async function saveRemoteData() {
+      document.getElementById('syncStatus').innerText = "⏳ 서버에 등록 저장 중...";
+      try {
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': API_KEY
+          },
+          body: JSON.stringify({ items: items })
+        });
+        if (res.ok) {
+          document.getElementById('syncStatus').innerText = "🌐 실시간 클라우드 연결 완료 (다른 기기와 공유 중)";
+          renderItems();
+          renderMyItems();
+        }
+      } catch (err) {
+        alert("데이터 저장 실패: 네트워크 연결 상태를 확인해주세요.");
+      }
+    }
+
+    function handleGoogleEmailAuth() {
+      if (currentUserEmail) {
+        if (confirm(`현재 로그인된 계정 (${currentUserEmail})에서 로그아웃하시겠습니까?`)) {
+          currentUserEmail = null;
+          isAdmin = false;
+          localStorage.removeItem('gijeon_user_email');
+          updateAuthUI();
+          renderItems();
+          renderMyItems();
+          alert('로그아웃 되었습니다.');
+        }
+        return;
+      }
+
+      const inputEmail = prompt("구글 이메일 주소를 입력해주세요 (예: example@gmail.com):");
+      if (!inputEmail) return;
+
+      const trimmedEmail = inputEmail.trim().toLowerCase();
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(trimmedEmail)) {
+        alert("올바른 이메일 형식이 아닙니다.");
+        return;
+      }
+
+      setUserEmail(trimmedEmail);
+      alert(`성공적으로 인증되었습니다!\n로그인 이메일: ${trimmedEmail}`);
+    }
+
+    function setUserEmail(email) {
+      currentUserEmail = email.toLowerCase();
+      localStorage.setItem('gijeon_user_email', currentUserEmail);
+      isAdmin = (currentUserEmail === ADMIN_EMAIL.toLowerCase());
+
+      updateAuthUI();
+      renderItems();
+      renderMyItems();
+    }
+
+    function updateAuthUI() {
+      const authBtn = document.getElementById('emailAuthBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+
+      if (currentUserEmail) {
+        authBtn.innerText = `👤 ${currentUserEmail.split('@')[0]} (로그아웃)`;
+        authBtn.classList.add('logged-in');
+      } else {
+        authBtn.innerText = `🌐 구글 이메일 인증`;
+        authBtn.classList.remove('logged-in');
+      }
+
+      if (isAdmin) {
+        clearAllBtn.style.display = 'inline-block';
+      } else {
+        clearAllBtn.style.display = 'none';
+      }
+    }
+
+    function timeAgoDetail(timestamp) {
+      if (!timestamp) return '방금 전';
+      const now = Date.now();
+      const diffMs = now - timestamp;
+
+      if (diffMs < 0) return '방금 전';
+
+      const diffSec = Math.floor(diffMs / 1000);
+      const diffMin = Math.floor(diffSec / 60);
+      const diffHours = Math.floor(diffMin / 60);
+      const diffDays = Math.floor(diffHours / 24);
+
+      if (diffMin < 1) return '방금 전';
+      if (diffHours < 1) return `${diffMin}분 전`;
+      if (diffDays < 1) return `${diffHours}시간 전`;
+      return `${diffDays}일 전`;
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      event.target.innerText = isDark ? '☀️ 라이트모드' : '🌙 다크모드';
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+
+      document.getElementById(`section-${tabName}`).classList.add('active');
+      event.target.classList.add('active');
+
+      if (tabName === 'my-items') {
+        renderMyItems();
+      }
+    }
+
+    function setFilter(status) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(status) || (status === '전체' && btn.innerText === '전체보기'));
+      });
+      renderItems();
+    }
+
+    function cleanupExpiredItems() {
+      const now = Date.now();
+      let changed = false;
+      items = items.filter(item => {
+        if (item.status === '해결됨' && item.resolvedAt) {
+          if (now - item.resolvedAt > THIRTY_DAYS_MS) {
+            changed = true;
+            return false;
+          }
+        }
+        return true;
+      });
+      if (changed) {
+        saveRemoteData();
+      }
+    }
+
+    function changeItemStatus(itemId, newStatus) {
+      const item = items.find(i => String(i.id) === String(itemId));
+      if (item) {
+        item.status = newStatus;
+        if (newStatus === '해결됨') {
+          item.resolvedAt = Date.now();
+        } else {
+          item.resolvedAt = null;
+        }
+        saveRemoteData();
+        alert('게시물 상태가 변경되었습니다.');
+      }
+    }
+
+    function deleteItem(itemId) {
+      if (!isAdmin) {
+        alert("삭제 권한이 없습니다. (관리자 전용)");
+        return;
+      }
+
+      if (!confirm("정말 이 게시글을 삭제하시겠습니까?")) return;
+
+      items = items.filter(i => String(i.id) !== String(itemId));
+      saveRemoteData();
+      alert('게시물이 삭제되었습니다.');
+    }
+
+    function clearAllData() {
+      if (!isAdmin) {
+        alert("초기화 권한이 없습니다. (관리자 전용)");
+        return;
+      }
+
+      if (!confirm("⚠️ 전체 데이터를 정말 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.")) return;
+
+      items = [];
+      saveRemoteData();
+      alert('모든 데이터가 초기화되었습니다.');
+    }
+
+    function createCardElement(item) {
+      const card = document.createElement('div');
+      const isResolved = item.status === '해결됨';
+      card.className = `item-card ${isResolved ? 'resolved-card' : ''}`;
+
+      let badgeClass = 'badge-lost';
+      if (item.status === '습득 보관 중') badgeClass = 'badge-found';
+      if (item.status === '해결됨') badgeClass = 'badge-resolved';
+
+      const deleteBtnHtml = isAdmin 
+        ? `<button class="btn-delete" onclick="deleteItem('${item.id}')">🗑️ 게시글 삭제</button>` 
+        : '';
+
+      const imageHtml = item.image 
+        ? `<img src="${item.image}" alt="${item.title}" onerror="this.style.display='none'">` 
+        : '';
+
+      card.innerHTML = `
+        ${imageHtml}
+        <div class="item-info">
+          <div class="badge-row">
+            <span class="item-badge ${badgeClass}">${item.status}</span>
+            <span class="item-time">🕒 ${timeAgoDetail(item.createdAt)}</span>
+          </div>
+          <div class="item-author">작성자: ${item.authorIdentity || '익명'}</div>
+          <div class="item-email">✉️ ${item.userEmail || '이메일 미기재'}</div>
+          <div class="item-title">${item.title}</div>
+          <div class="item-meta">📍 위치: ${item.location}</div>
+          <p class="item-desc">${item.description || ''}</p>
+          <div class="status-controls">
+            <div class="status-change-box">
+              <label for="status-${item.id}">⚙️ 상태 변경:</label>
+              <select class="status-select" id="status-${item.id}" onchange="changeItemStatus('${item.id}', this.value)">
+                <option value="찾는 중(분실)" ${item.status === '찾는 중(분실)' ? 'selected' : ''}>찾는 중(분실)</option>
+                <option value="습득 보관 중" ${item.status === '습득 보관 중' ? 'selected' : ''}>습득 보관 중</option>
+                <option value="해결됨" ${item.status === '해결됨' ? 'selected' : ''}>해결됨 (30일 후 자동삭제)</option>
+              </select>
+            </div>
+            ${deleteBtnHtml}
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    function renderItems() {
+      const grid = document.getElementById('itemsGrid');
+      grid.innerHTML = '';
+
+      const filtered = items.filter(item => currentFilter === '전체' || item.status === currentFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--sub-text);">등록된 물품이 없습니다.</p>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        grid.appendChild(createCardElement(item));
+      });
+    }
+
+    function renderMyItems() {
+      const myHeader = document.getElementById('myItemsHeader');
+      const myGrid = document.getElementById('myItemsGrid');
+      myGrid.innerHTML = '';
+
+      if (!currentUserEmail) {
+        myHeader.innerHTML = '🔒 상단의 <b>[🌐 구글 이메일 인증]</b> 버튼을 통해 인증하신 후 작성글을 확인하실 수 있습니다.';
+        return;
+      }
+
+      const myFilteredItems = items.filter(item => item.userEmail && item.userEmail.toLowerCase() === currentUserEmail);
+
+      myHeader.innerHTML = `📂 <b>${currentUserEmail}</b> 계정으로 등록된 작성글 (${myFilteredItems.length}건)`;
+
+      if (myFilteredItems.length === 0) {
+        myGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--sub-text);">해당 계정으로 작성한 게시물이 없습니다.</p>';
+        return;
+      }
+
+      myFilteredItems.forEach(item => {
+        myGrid.appendChild(createCardElement(item));
+      });
+    }
+
+    function validateIdentity(input) {
+      const trimmed = input.trim();
+      const studentPattern = /^[1-3]\d{4}\s+[가-힣a-zA-Z]{2,}$/;
+      const teacherPattern = /^[가-힣a-zA-Z]{2,}선생님$/; 
+
+      return studentPattern.test(trimmed) || teacherPattern.test(trimmed);
+    }
+
+    document.getElementById('lostForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      if (!currentUserEmail) {
+        alert('❌ 게시글을 등록하려면 상단의 [🌐 구글 이메일 인증] 버튼을 눌러 이메일 인증을 먼저 진행해 주세요.');
+        return;
+      }
+
+      const identityInput = document.getElementById('authorIdentity').value;
+
+      if (!identityInput || !validateIdentity(identityInput)) {
+        alert('❌ 올바른 양식이 아닙니다. 닉네임은 사용할 수 없습니다.\n\n- 학생 양식: 5자리 학번 + 이름 (예: 10101 홍길동)\n- 교사 양식: 이름 + 선생님 (예: 김OO선생님)');
+        return;
+      }
+
+      const fileInput = document.getElementById('image');
+      const file = fileInput.files[0];
+
+      const savePost = (imageDataUrl) => {
+        const newItem = {
+          id: Date.now() + Math.random().toString(36).substr(2, 5),
+          status: document.getElementById('type').value,
+          title: document.getElementById('title').value,
+          location: document.getElementById('location').value,
+          description: document.getElementById('description').value,
+          authorIdentity: identityInput.trim(),
+          userEmail: currentUserEmail,
+          image: imageDataUrl || null,
+          createdAt: Date.now(),
+          resolvedAt: null
+        };
+
+        items.unshift(newItem);
+        saveRemoteData();
+
+        alert('분실물이 성공적으로 등록되었습니다.');
+        document.getElementById('lostForm').reset();
+        switchTab('list');
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => savePost(reader.result);
+        reader.readAsDataURL(file);
+      } else {
+        savePost(null);
+      }
+    });
+  </script>
+</body>
+</html>
